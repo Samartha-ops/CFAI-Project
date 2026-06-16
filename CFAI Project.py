@@ -1,7 +1,12 @@
 import heapq
 
-class HospitalNavigationAssistant:
+class HospitalAI:
+
     def __init__(self):
+
+        # ==============================
+        # CO1: Problem Representation
+        # ==============================
 
         self.graph = {
             'Entrance': [('Reception', 2), ('Emergency', 4)],
@@ -27,21 +32,9 @@ class HospitalNavigationAssistant:
             'Exit': 0
         }
 
-        # Restricted Areas
-        self.restricted_areas = ['ICU']
-
-        # Blocked Corridors
-        self.blocked_paths = [('Reception', 'Ward')]
-
-    def is_valid_move(self, current, neighbor):
-
-        if (current, neighbor) in self.blocked_paths:
-            return False
-
-        if neighbor in self.restricted_areas:
-            return False
-
-        return True
+    # ==============================
+    # CO2: A* Search
+    # ==============================
 
     def a_star_search(self, start, goal):
 
@@ -58,18 +51,14 @@ class HospitalNavigationAssistant:
             if current == goal:
 
                 path = []
-                total_cost = g_cost[current]
 
                 while current is not None:
                     path.append(current)
                     current = parent[current]
 
-                return path[::-1], total_cost
+                return path[::-1], g_cost[goal]
 
             for neighbor, cost in self.graph[current]:
-
-                if not self.is_valid_move(current, neighbor):
-                    continue
 
                 new_cost = g_cost[current] + cost
 
@@ -84,34 +73,235 @@ class HospitalNavigationAssistant:
 
         return None, None
 
+    # ==============================
+    # CO3: CSP using Backtracking
+    # ==============================
 
-# ---------------- MAIN PROGRAM ----------------
+    def doctor_scheduling(self):
 
-hospital = HospitalNavigationAssistant()
+        doctors = ["Dr.A", "Dr.B", "Dr.C"]
+        shifts = ["Morning", "Afternoon", "Night"]
 
-print("\n=== Hospital Navigation Assistant ===")
+        assignment = {}
 
-print("\nAvailable Locations:")
-for location in hospital.graph.keys():
-    print("-", location)
+        def backtrack(index):
 
-start = input("\nEnter Start Location: ").strip()
-goal = input("Enter Destination: ").strip()
+            if index == len(shifts):
+                return True
 
-if start not in hospital.graph or goal not in hospital.graph:
-    print("\nInvalid Location Entered!")
-else:
+            shift = shifts[index]
 
-    path, total_cost = hospital.a_star_search(start, goal)
+            for doctor in doctors:
 
-    if path:
-        print("\nOptimal Route:")
+                if doctor not in assignment.values():
+
+                    assignment[shift] = doctor
+
+                    if backtrack(index + 1):
+                        return True
+
+                    del assignment[shift]
+
+            return False
+
+        backtrack(0)
+
+        return assignment
+
+    # ==============================
+    # CO4: Minimax
+    # ==============================
+
+    def minimax(self, beds, depth, maximizing):
+
+        if depth == 0 or beds <= 0:
+            return beds
+
+        if maximizing:
+
+            best = -999
+
+            for move in [1, 2]:
+                best = max(
+                    best,
+                    self.minimax(
+                        beds - move,
+                        depth - 1,
+                        False
+                    )
+                )
+
+            return best
+
+        else:
+
+            best = 999
+
+            for move in [1, 2]:
+                best = min(
+                    best,
+                    self.minimax(
+                        beds - move,
+                        depth - 1,
+                        True
+                    )
+                )
+
+            return best
+
+    # ==============================
+    # CO5: Bayesian Inference
+    # ==============================
+
+    def bayesian_diagnosis(self):
+
+        P_Disease = 0.10
+        P_Fever_given_Disease = 0.80
+        P_Fever = 0.20
+
+        P_Disease_given_Fever = (
+            P_Fever_given_Disease *
+            P_Disease
+        ) / P_Fever
+
+        return P_Disease_given_Fever
+
+    # ==============================
+    # CO6: Integrated System
+    # ==============================
+
+    def integrated_system(self):
+
+        print("\nRunning Complete AI Pipeline...\n")
+
+        path, cost = self.a_star_search(
+            "Entrance",
+            "Exit"
+        )
+
+        print("A* Route:")
         print(" -> ".join(path))
+        print("Cost:", cost)
 
-        print("\nTotal Cost:", total_cost)
+        print("\nDoctor Scheduling:")
+        schedule = self.doctor_scheduling()
 
-        print("\nRestricted Areas:", hospital.restricted_areas)
-        print("Blocked Corridors:", hospital.blocked_paths)
+        for shift, doctor in schedule.items():
+            print(shift, ":", doctor)
+
+        utility = self.minimax(
+            beds=10,
+            depth=3,
+            maximizing=True
+        )
+
+        print("\nMinimax Utility:", utility)
+
+        probability = self.bayesian_diagnosis()
+
+        print(
+            "\nDisease Probability:",
+            round(probability, 2)
+        )
+
+        print("\nIntegrated AI Execution Completed!")
+
+# ======================================
+# MAIN PROGRAM
+# ======================================
+
+hospital = HospitalAI()
+
+while True:
+
+    print("\n===================================")
+    print("      HOSPITAL AI ASSISTANT")
+    print("===================================")
+
+    print("1. Hospital Navigation (A*)")
+    print("2. Doctor Scheduling (CSP)")
+    print("3. Bed Allocation (Minimax)")
+    print("4. Disease Prediction (Bayesian)")
+    print("5. Run Complete AI System")
+    print("0. Exit")
+
+    choice = input("\nEnter Your Choice: ")
+
+    # CO2
+    if choice == "1":
+
+        print("\nAvailable Locations:")
+        for location in hospital.graph.keys():
+            print("-", location)
+
+        start = input("\nEnter Start Location: ")
+        goal = input("Enter Destination: ")
+
+        if start not in hospital.graph or goal not in hospital.graph:
+            print("\nInvalid Location!")
+        else:
+
+            path, cost = hospital.a_star_search(
+                start,
+                goal
+            )
+
+            if path:
+                print("\nOptimal Path:")
+                print(" -> ".join(path))
+                print("Total Cost:", cost)
+            else:
+                print("No Path Found!")
+
+    # CO3
+    elif choice == "2":
+
+        schedule = hospital.doctor_scheduling()
+
+        print("\nDoctor Schedule:")
+        for shift, doctor in schedule.items():
+            print(shift, ":", doctor)
+
+    # CO4
+    elif choice == "3":
+
+        beds = int(
+            input(
+                "\nEnter Available Beds: "
+            )
+        )
+
+        result = hospital.minimax(
+            beds,
+            depth=3,
+            maximizing=True
+        )
+
+        print(
+            "Best Utility Value:",
+            result
+        )
+
+    # CO5
+    elif choice == "4":
+
+        probability = hospital.bayesian_diagnosis()
+
+        print(
+            "\nP(Disease | Fever) =",
+            round(probability, 2)
+        )
+
+    # CO6
+    elif choice == "5":
+
+        hospital.integrated_system()
+
+    elif choice == "0":
+
+        print("\nThank You!")
+        break
 
     else:
-        print("\nNo Valid Path Found!")
+
+        print("\nInvalid Choice!")
